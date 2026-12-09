@@ -1,4 +1,4 @@
-import { formatNumber } from "@/utils/format";
+import { formatNumber } from "@/components/format";
 
 type DailyPoint = {
   day: number;

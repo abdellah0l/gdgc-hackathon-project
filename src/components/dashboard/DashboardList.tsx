@@ -13,7 +13,7 @@ import { VerdictBadge } from "@/components/dashboard/VerdictBadge";
 import { mockTestList } from "@/mocks/fixtures";
 import { USE_MOCKS } from "@/mocks/mock-mode";
 import type { TestListItem } from "@/types";
-import { formatDate, formatDZD } from "@/utils/format";
+import { formatDate, formatDZD } from "@/components/format";
 import { trpc } from "@/utils/trpc";
 
 function spendWidthClass(spend: number, adBudget: number): string {

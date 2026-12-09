@@ -46,7 +46,7 @@ import {
   formatDZD,
   formatNumber,
   formatPercent,
-} from "@/utils/format";
+} from "@/components/format";
 
 type Scenario = "promising" | "risky" | "weak";
 

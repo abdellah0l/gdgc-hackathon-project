@@ -27,7 +27,7 @@ import { mockLanding } from "@/mocks/fixtures";
 import { USE_MOCKS } from "@/mocks/mock-mode";
 import { createOrderInput } from "@/server/contract";
 import { trpc } from "@/utils/trpc";
-import { formatDZD } from "@/utils/format";
+import { formatDZD } from "@/components/format";
 
 type OrderFormState = {
   name: string;
