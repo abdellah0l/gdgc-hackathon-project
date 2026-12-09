@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, asc, count, desc, eq, sum } from "drizzle-orm";
+import { and, asc, count, desc, eq, lt, ne, or, sum } from "drizzle-orm";
 import { db } from "@/drizzle/db";
 import { orders, products, testDailyMetrics, tests } from "@/drizzle/schema";
 import type { Totals } from "@/lib/analysis";
@@ -14,6 +14,12 @@ export async function getOwnedTest(testId: string, userId: string) {
   if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Test not found" });
   return row;
 }
+
+const VIDEO_JOB_TIMEOUT_MS = 10 * 60 * 1000;
+
+/** Condition: no video job is running. A job older than the timeout died with its server, so it does not count. */
+export const noVideoJob = () =>
+  or(ne(tests.status, "generating_video"), lt(tests.updatedAt, new Date(Date.now() - VIDEO_JOB_TIMEOUT_MS)));
 
 /** Totals are never stored: ad numbers are summed per day, orders are counted. */
 export async function getTotals(testId: string): Promise<Totals> {
