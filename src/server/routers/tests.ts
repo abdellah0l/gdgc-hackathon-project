@@ -1,14 +1,16 @@
 import { randomBytes } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, ne, sum } from "drizzle-orm";
+import { and, desc, eq, sum } from "drizzle-orm";
+import { after } from "next/server";
 import { db } from "@/drizzle/db";
 import { orders, products, testDailyMetrics, tests, verdicts } from "@/drizzle/schema";
 import { analyze, computeStats } from "@/lib/analysis";
 import { router, protectedProcedure } from "../trpc";
 import * as c from "../contract";
-import { explainVerdict } from "../services/ai";
+import { explainVerdict, writeLandingCopy } from "../services/ai";
 import { simulateResults } from "../services/simulation";
-import { getDailyAndOrders, getOwnedTest, getTotals } from "../services/tests";
+import { getDailyAndOrders, getOwnedTest, getTotals, noVideoJob } from "../services/tests";
+import { runVideoJob } from "../services/video";
 
 // BACKEND (Noah). Keep the input and output schemas from
 // ../contract.ts exactly. Rules for ALL of them: the caller must own the test (compare tests.userId
@@ -98,11 +100,31 @@ export const testsRouter = router({
    *  save the MP4 to UploadThing and set videoUrl. Flow: draft -> generating_video -> video_ready (or failed + errorMessage).
    *  MUST return { status: "generating_video" } immediately and finish in the background (it takes minutes). */
   generateVideo: protectedProcedure.input(c.testIdInput).output(c.videoJobOutput)
-    .mutation(() => todo("tests.generateVideo")),
+    .mutation(async ({ ctx, input: { testId } }) => {
+      const owned = await getOwnedTest(testId, ctx.session.user.id);
+      const started = await db
+        .update(tests)
+        .set({ status: "generating_video", errorMessage: null })
+        .where(and(eq(tests.id, testId), noVideoJob()))
+        .returning({ id: tests.id });
+      if (started.length === 0) {
+        throw new TRPCError({ code: "CONFLICT", message: "The video is already being generated" });
+      }
+      after(() => runVideoJob(owned));
+      return { status: "generating_video" as const };
+    }),
 
   /** Text model writes landingHeadline + landingBody for the pre-order page, saves and returns them. */
   generateLandingCopy: protectedProcedure.input(c.testIdInput).output(c.copyOutput)
-    .mutation(() => todo("tests.generateLandingCopy")),
+    .mutation(async ({ ctx, input: { testId } }) => {
+      const { product } = await getOwnedTest(testId, ctx.session.user.id);
+      const copy = await writeLandingCopy(product).catch((error) => {
+        console.error("Landing copy failed", { testId, error });
+        throw new TRPCError({ code: "BAD_GATEWAY", message: "The text could not be generated. Please try again." });
+      });
+      await db.update(tests).set(copy).where(eq(tests.id, testId));
+      return copy;
+    }),
 
   /** DEMO MODE. Delete old daily rows, demo orders and the verdict, then insert durationDays rows of fake numbers
    *  and demo orders (isDemo = true), set source "simulated", status "finished", startedAt/endedAt.
@@ -129,7 +151,7 @@ export const testsRouter = router({
             startedAt: results.startedAt,
             endedAt: results.endedAt,
           })
-          .where(and(eq(tests.id, testId), ne(tests.status, "generating_video")))
+          .where(and(eq(tests.id, testId), noVideoJob()))
           .returning({ id: tests.id });
         if (updated.length === 0) {
           throw new TRPCError({ code: "CONFLICT", message: "Wait until the video is ready" });
