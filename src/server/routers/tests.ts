@@ -1,8 +1,14 @@
+import { randomBytes } from "node:crypto";
 import { TRPCError } from "@trpc/server";
+import { desc, eq, sum } from "drizzle-orm";
+import { db } from "@/drizzle/db";
+import { products, testDailyMetrics, tests, verdicts } from "@/drizzle/schema";
+import { computeStats } from "@/lib/analysis";
 import { router, protectedProcedure } from "../trpc";
 import * as c from "../contract";
+import { getDailyAndOrders, getOwnedTest, getTotals } from "../services/tests";
 
-// BACKEND (Noah): implement every procedure below. Keep the input and output schemas from
+// BACKEND (Noah). Keep the input and output schemas from
 // ../contract.ts exactly. Rules for ALL of them: the caller must own the test (compare tests.userId
 // with ctx.session.user.id) and a test that is not theirs answers NOT_FOUND, never FORBIDDEN.
 // Full spec: docs/CONTRACT.md
@@ -14,16 +20,77 @@ export const testsRouter = router({
   /** Insert the product and its test (status "draft") in one transaction.
    *  landingSlug = random unguessable string (crypto.randomBytes(8).toString("base64url")). */
   create: protectedProcedure.input(c.createTestInput).output(c.createTestOutput)
-    .mutation(() => todo("tests.create")),
+    .mutation(async ({ ctx, input }) => {
+      const { adBudget, ...product } = input;
+      const userId = ctx.session.user.id;
+      return db.transaction(async (tx) => {
+        const [{ productId }] = await tx
+          .insert(products)
+          .values({ ...product, userId })
+          .returning({ productId: products.id });
+        const [created] = await tx
+          .insert(tests)
+          .values({ productId, userId, adBudget, landingSlug: randomBytes(8).toString("base64url") })
+          .returning({ testId: tests.id, landingSlug: tests.landingSlug });
+        return created;
+      });
+    }),
 
   /** The seller's tests, newest first, with productName, imageUrl, spend (sum of daily spend) and the saved verdict (or null). */
   list: protectedProcedure.output(c.testListOutput)
-    .query(() => todo("tests.list")),
+    .query(async ({ ctx }) => {
+      const spend = db
+        .select({ testId: testDailyMetrics.testId, total: sum(testDailyMetrics.spend).mapWith(Number).as("total") })
+        .from(testDailyMetrics)
+        .groupBy(testDailyMetrics.testId)
+        .as("spend");
+      const rows = await db
+        .select({ test: tests, productName: products.name, imageUrl: products.imageUrl, spend: spend.total, verdict: verdicts.verdict })
+        .from(tests)
+        .innerJoin(products, eq(products.id, tests.productId))
+        .leftJoin(spend, eq(spend.testId, tests.id))
+        .leftJoin(verdicts, eq(verdicts.testId, tests.id))
+        .where(eq(tests.userId, ctx.session.user.id))
+        .orderBy(desc(tests.createdAt));
+      return rows.map(({ test, productName, imageUrl, spend, verdict }) => ({
+        id: test.id,
+        status: test.status,
+        source: test.source,
+        adBudget: test.adBudget,
+        spend: spend ?? 0,
+        createdAt: test.createdAt.toISOString(),
+        productName,
+        imageUrl,
+        verdict,
+      }));
+    }),
 
   /** Everything the test page needs in ONE call. totals = sum(daily) + count(orders). stats computed live
    *  (formulas in docs/CONTRACT.md). daily[].orders = orders counted by date. */
   byId: protectedProcedure.input(c.testIdInput).output(c.testDetailOutput)
-    .query(() => todo("tests.byId")),
+    .query(async ({ ctx, input: { testId } }) => {
+      const { test, product } = await getOwnedTest(testId, ctx.session.user.id);
+      const [totals, { daily, orders }, [verdict]] = await Promise.all([
+        getTotals(testId),
+        getDailyAndOrders(testId),
+        db.select().from(verdicts).where(eq(verdicts.testId, testId)),
+      ]);
+      return {
+        isDemoData: test.source === "simulated",
+        test: {
+          ...test,
+          startedAt: test.startedAt?.toISOString() ?? null,
+          endedAt: test.endedAt?.toISOString() ?? null,
+          createdAt: test.createdAt.toISOString(),
+        },
+        product,
+        totals,
+        stats: computeStats(product, totals),
+        daily,
+        orders: orders.map((order) => ({ ...order, createdAt: order.createdAt.toISOString() })),
+        verdict: verdict ? { ...verdict, computedAt: verdict.computedAt.toISOString() } : null,
+      };
+    }),
 
   /** Text model writes the ad prompt from the photo + description, image-to-video model makes the 9:16 video,
    *  save the MP4 to UploadThing and set videoUrl. Flow: draft -> generating_video -> video_ready (or failed + errorMessage).
@@ -53,5 +120,9 @@ export const testsRouter = router({
 
   /** Delete the product (it cascades to the test, daily metrics, orders and verdict). */
   delete: protectedProcedure.input(c.testIdInput).output(c.successOutput)
-    .mutation(() => todo("tests.delete")),
+    .mutation(async ({ ctx, input: { testId } }) => {
+      const { product } = await getOwnedTest(testId, ctx.session.user.id);
+      await db.delete(products).where(eq(products.id, product.id));
+      return { success: true as const };
+    }),
 });
