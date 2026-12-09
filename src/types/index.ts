@@ -1,10 +1,10 @@
-// Add ur custom types here
+import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
+import type { AppRouter } from "@/server";
 
-export interface Post {
-  id: string;
-  title: string;
-  content: string;
-  userId: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
+// Types of every tRPC call, for components. Example: RouterOutputs["tests"]["byId"]
+export type RouterInputs = inferRouterInputs<AppRouter>;
+export type RouterOutputs = inferRouterOutputs<AppRouter>;
+
+export type TestDetail = RouterOutputs["tests"]["byId"];
+export type TestListItem = RouterOutputs["tests"]["list"][number];
+export type LandingData = RouterOutputs["landing"]["bySlug"];

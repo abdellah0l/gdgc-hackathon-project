@@ -1,15 +1,17 @@
 import { router } from "./trpc";
-import { postsRouter } from "./routers/posts";
+import { testsRouter } from "./routers/tests";
+import { landingRouter } from "./routers/landing";
+import { ordersRouter } from "./routers/orders";
 import { usersRouter } from "./routers/users";
 import { aiRouter } from "./routers/ai";
 
 // main application router combining all individual routers
 export const appRouter = router({
-  // example routers
-  posts: postsRouter,
+  tests: testsRouter, // seller dashboard (protected)
+  landing: landingRouter, // public landing page data
+  orders: ordersRouter, // public order form
   users: usersRouter,
-  // ai router
-  ai: aiRouter,
+  ai: aiRouter, // example router from the template: Noah replaces it with the real AI calls
 });
 
 // export the type definition of the app router
