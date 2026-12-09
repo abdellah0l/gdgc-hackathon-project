@@ -25,21 +25,3 @@ export const aj = arcjet({
     }), // this rule limits the number of requests to prevent abuse
   ],
 });
-
-// u can create more Arcjet instances with different rules if needed
-// example: a stricter instance for pfp uploads
-export function ProfilePhotoLimiter() {
-  return arcjet({
-    key: ARCJET_KEY,
-    rules: [
-      shield({ mode: "LIVE" }),
-      slidingWindow({
-        mode: "LIVE", 
-        interval: "7d",
-        max: 2, 
-        characteristics: ["userId"], 
-      }), 
-    ],
-  });
-}
-
