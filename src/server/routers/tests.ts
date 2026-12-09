@@ -1,11 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { desc, eq, sum } from "drizzle-orm";
+import { and, desc, eq, ne, sum } from "drizzle-orm";
 import { db } from "@/drizzle/db";
-import { products, testDailyMetrics, tests, verdicts } from "@/drizzle/schema";
-import { computeStats } from "@/lib/analysis";
+import { orders, products, testDailyMetrics, tests, verdicts } from "@/drizzle/schema";
+import { analyze, computeStats } from "@/lib/analysis";
 import { router, protectedProcedure } from "../trpc";
 import * as c from "../contract";
+import { explainVerdict } from "../services/ai";
+import { simulateResults } from "../services/simulation";
 import { getDailyAndOrders, getOwnedTest, getTotals } from "../services/tests";
 
 // BACKEND (Noah). Keep the input and output schemas from
@@ -70,7 +72,7 @@ export const testsRouter = router({
   byId: protectedProcedure.input(c.testIdInput).output(c.testDetailOutput)
     .query(async ({ ctx, input: { testId } }) => {
       const { test, product } = await getOwnedTest(testId, ctx.session.user.id);
-      const [totals, { daily, orders }, [verdict]] = await Promise.all([
+      const [totals, { daily, orders: placed }, [verdict]] = await Promise.all([
         getTotals(testId),
         getDailyAndOrders(testId),
         db.select().from(verdicts).where(eq(verdicts.testId, testId)),
@@ -87,7 +89,7 @@ export const testsRouter = router({
         totals,
         stats: computeStats(product, totals),
         daily,
-        orders: orders.map((order) => ({ ...order, createdAt: order.createdAt.toISOString() })),
+        orders: placed.map((order) => ({ ...order, createdAt: order.createdAt.toISOString() })),
         verdict: verdict ? { ...verdict, computedAt: verdict.computedAt.toISOString() } : null,
       };
     }),
@@ -106,13 +108,64 @@ export const testsRouter = router({
    *  and demo orders (isDemo = true), set source "simulated", status "finished", startedAt/endedAt.
    *  Refuse with CONFLICT while status is "generating_video". Spec of the scenarios: docs/CONTRACT.md */
   simulate: protectedProcedure.input(c.simulateInput).output(c.simulateOutput)
-    .mutation(() => todo("tests.simulate")),
+    .mutation(async ({ ctx, input: { testId, scenario } }) => {
+      const { test, product } = await getOwnedTest(testId, ctx.session.user.id);
+      const results = simulateResults({
+        testId,
+        scenario,
+        adBudget: test.adBudget,
+        durationDays: test.durationDays,
+        margin: product.sellingPrice - product.baseCost,
+        now: new Date(),
+      });
+      await db.transaction(async (tx) => {
+        // First, so it locks the row: two clicks in a row cannot mix their data.
+        const updated = await tx
+          .update(tests)
+          .set({
+            source: "simulated",
+            status: "finished",
+            errorMessage: null,
+            startedAt: results.startedAt,
+            endedAt: results.endedAt,
+          })
+          .where(and(eq(tests.id, testId), ne(tests.status, "generating_video")))
+          .returning({ id: tests.id });
+        if (updated.length === 0) {
+          throw new TRPCError({ code: "CONFLICT", message: "Wait until the video is ready" });
+        }
+
+        await tx.delete(testDailyMetrics).where(eq(testDailyMetrics.testId, testId));
+        await tx.delete(orders).where(and(eq(orders.testId, testId), eq(orders.isDemo, true)));
+        await tx.delete(verdicts).where(eq(verdicts.testId, testId));
+
+        await tx.insert(testDailyMetrics).values(results.daily.map((day) => ({ ...day, testId })));
+        for (let i = 0; i < results.orders.length; i += 1000) {
+          await tx.insert(orders).values(results.orders.slice(i, i + 1000).map((order) => ({ ...order, testId })));
+        }
+      });
+      return { status: "finished" as const };
+    }),
 
   /** Compute the verdict with the formulas in docs/CONTRACT.md, ask the text model to EXPLAIN it
    *  (it must never change the numbers or the verdict), upsert into `verdicts`, return it.
    *  BAD_REQUEST when there are no views yet. */
   computeVerdict: protectedProcedure.input(c.testIdInput).output(c.verdictSchema)
-    .mutation(() => todo("tests.computeVerdict")),
+    .mutation(async ({ ctx, input: { testId } }) => {
+      const { product } = await getOwnedTest(testId, ctx.session.user.id);
+      const computedAt = new Date(); // before reading, so an order placed meanwhile marks the verdict as stale
+      const totals = await getTotals(testId);
+      if (totals.views === 0) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "This test has no results yet" });
+      }
+      const analysis = analyze(product, totals);
+      const verdict = { ...analysis, explanation: await explainVerdict(product.name, analysis), computedAt };
+      await db
+        .insert(verdicts)
+        .values({ testId, ...verdict })
+        .onConflictDoUpdate({ target: verdicts.testId, set: verdict });
+      return { ...verdict, computedAt: computedAt.toISOString() };
+    }),
 
   /** LATER (not needed for the demo): pull real numbers from the Meta Marketing API into test_daily_metrics, set source "meta". */
   syncMeta: protectedProcedure.input(c.testIdInput).output(c.successOutput)
