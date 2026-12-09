@@ -1,0 +1,267 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Loader2, Wand2 } from "lucide-react";
+import toast from "react-hot-toast";
+
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { mockTestDetail } from "@/mocks/fixtures";
+import { USE_MOCKS } from "@/mocks/mock-mode";
+import { createTestInput } from "@/server/contract";
+import { trpc } from "@/utils/trpc";
+
+type FormState = {
+  name: string;
+  description: string;
+  imageUrl: string;
+  baseCost: string;
+  sellingPrice: string;
+  budget: string;
+  adBudget: string;
+};
+
+type FieldErrors = Record<string, string[] | undefined>;
+
+const INITIAL: FormState = {
+  name: "",
+  description: "",
+  imageUrl: "",
+  baseCost: "",
+  sellingPrice: "",
+  budget: "",
+  adBudget: "",
+};
+
+function FieldError({ id, messages }: { id: string; messages?: string[] }) {
+  if (!messages || messages.length === 0) return null;
+  return (
+    <p id={id} className="text-sm text-destructive">
+      {messages[0]}
+    </p>
+  );
+}
+
+export function NewTestForm() {
+  const router = useRouter();
+  const utils = trpc.useUtils();
+  const [form, setForm] = useState<FormState>(INITIAL);
+  const [errors, setErrors] = useState<FieldErrors>({});
+
+  const create = trpc.tests.create.useMutation({
+    onSuccess: (data) => {
+      toast.success("Test created");
+      void utils.tests.list.invalidate();
+      router.push(`/dashboard/${data.testId}`);
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
+  function update<K extends keyof FormState>(key: K, value: FormState[K]) {
+    setForm((current) => ({ ...current, [key]: value }));
+    setErrors((current) => ({ ...current, [key]: undefined }));
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const parsed = createTestInput.safeParse({
+      name: form.name,
+      description: form.description,
+      imageUrl: form.imageUrl,
+      baseCost: Number(form.baseCost),
+      sellingPrice: Number(form.sellingPrice),
+      budget: Number(form.budget),
+      adBudget: Number(form.adBudget),
+    });
+
+    if (!parsed.success) {
+      setErrors(parsed.error.flatten().fieldErrors);
+      toast.error("Please fix the highlighted fields.");
+      return;
+    }
+
+    setErrors({});
+
+    if (USE_MOCKS) {
+      toast.success("Demo mode: the test was created locally");
+      router.push(`/dashboard/${mockTestDetail.test.id}`);
+      return;
+    }
+
+    create.mutate(parsed.data);
+  }
+
+  const isSubmitting = create.isPending;
+
+  return (
+    <main className="dark min-h-screen bg-background text-foreground">
+      <div className="mx-auto w-full max-w-3xl px-4 py-12 md:px-6">
+        <Link
+          href="/dashboard"
+          className="inline-flex items-center gap-2 rounded-md text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ArrowLeft aria-hidden className="size-4" />
+          Back to dashboard
+        </Link>
+
+        <div className="space-y-2 py-8">
+          <h1 className="text-4xl font-bold">New product test</h1>
+          <p className="max-w-prose text-base text-muted-foreground">
+            Tell us the product, your costs and how much you can spend. We turn it into
+            an ad test and a pre-order page.
+          </p>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Product and budget</CardTitle>
+            <CardDescription>
+              All prices and budgets are in Algerian dinars (DZD).
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} noValidate className="space-y-6">
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="name">Product name</Label>
+                  <Input
+                    id="name"
+                    value={form.name}
+                    onChange={(event) => update("name", event.target.value)}
+                    placeholder="Smart watch"
+                    aria-invalid={Boolean(errors.name)}
+                    aria-describedby={errors.name ? "name-error" : undefined}
+                    autoComplete="off"
+                  />
+                  <FieldError id="name-error" messages={errors.name} />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="description">Description</Label>
+                  <Textarea
+                    id="description"
+                    value={form.description}
+                    onChange={(event) => update("description", event.target.value)}
+                    placeholder="What the product is and who it is for"
+                    aria-invalid={Boolean(errors.description)}
+                    aria-describedby={errors.description ? "description-error" : undefined}
+                  />
+                  <FieldError id="description-error" messages={errors.description} />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="imageUrl">Product photo URL</Label>
+                  <Input
+                    id="imageUrl"
+                    type="url"
+                    value={form.imageUrl}
+                    onChange={(event) => update("imageUrl", event.target.value)}
+                    placeholder="https://utfs.io/f/..."
+                    aria-invalid={Boolean(errors.imageUrl)}
+                    aria-describedby={errors.imageUrl ? "imageUrl-error" : "imageUrl-help"}
+                  />
+                  <p id="imageUrl-help" className="text-sm text-muted-foreground">
+                    Paste the https URL of the product photo (for example an UploadThing
+                    upload).
+                  </p>
+                  <FieldError id="imageUrl-error" messages={errors.imageUrl} />
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="baseCost">Your cost per unit (DZD)</Label>
+                  <Input
+                    id="baseCost"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    value={form.baseCost}
+                    onChange={(event) => update("baseCost", event.target.value)}
+                    aria-invalid={Boolean(errors.baseCost)}
+                    aria-describedby={errors.baseCost ? "baseCost-error" : undefined}
+                  />
+                  <FieldError id="baseCost-error" messages={errors.baseCost} />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="sellingPrice">Selling price (DZD)</Label>
+                  <Input
+                    id="sellingPrice"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    value={form.sellingPrice}
+                    onChange={(event) => update("sellingPrice", event.target.value)}
+                    aria-invalid={Boolean(errors.sellingPrice)}
+                    aria-describedby={errors.sellingPrice ? "sellingPrice-error" : undefined}
+                  />
+                  <FieldError id="sellingPrice-error" messages={errors.sellingPrice} />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="budget">Total budget (DZD)</Label>
+                  <Input
+                    id="budget"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    value={form.budget}
+                    onChange={(event) => update("budget", event.target.value)}
+                    aria-invalid={Boolean(errors.budget)}
+                    aria-describedby={errors.budget ? "budget-error" : undefined}
+                  />
+                  <FieldError id="budget-error" messages={errors.budget} />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="adBudget">Ad budget (DZD)</Label>
+                  <Input
+                    id="adBudget"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    value={form.adBudget}
+                    onChange={(event) => update("adBudget", event.target.value)}
+                    aria-invalid={Boolean(errors.adBudget)}
+                    aria-describedby={errors.adBudget ? "adBudget-error" : "adBudget-help"}
+                  />
+                  <p id="adBudget-help" className="text-sm text-muted-foreground">
+                    This is spent on the test ads. It cannot be more than the total budget.
+                  </p>
+                  <FieldError id="adBudget-error" messages={errors.adBudget} />
+                </div>
+              </div>
+
+              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                <Button variant="outline" size="lg" asChild>
+                  <Link href="/dashboard">Cancel</Link>
+                </Button>
+                <Button type="submit" size="lg" disabled={isSubmitting}>
+                  {isSubmitting ? (
+                    <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
+                  ) : (
+                    <Wand2 aria-hidden />
+                  )}
+                  {isSubmitting ? "Creating test..." : "Create test"}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </main>
+  );
+}
