@@ -19,3 +19,7 @@
 ## Live database mode
 - Works now: Mock mode is off, so tests, test details, and public pre-orders use the tRPC database paths.
 - Next: Verify the full flow with a signed-in seeded account; simulated ad metrics remain demo-generated and are persisted to the database.
+
+## Vercel preview access
+- Works now: Team PRs through #15 are merged, and their quality checks passed.
+- Next: Verify an owner-authored PR deploys a Vercel preview, then resolve the Vercel team access issue for contributor previews.
