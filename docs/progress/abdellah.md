@@ -7,3 +7,7 @@
 ## Database seed
 - Works now: `npm run db:seed -- --email you@example.com` idempotently adds demo products, tests, metrics, orders, and formula-based verdicts for an existing account.
 - Next: Team members should run it only after `db:push` on their own database and signing up.
+
+## Dashboard database list
+- Works now: `/dashboard` reads the signed-in user's test list from `tests.list` instead of rendering the mock fixture.
+- Next: Verify seeded records in the dashboard after signing in; detail and creation screens remain mocked.
