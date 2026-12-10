@@ -11,3 +11,7 @@
 ## Dashboard database list
 - Works now: `/dashboard` reads the signed-in user's test list from `tests.list` instead of rendering the mock fixture.
 - Next: Verify seeded records in the dashboard after signing in; detail and creation screens remain mocked.
+
+## Product image upload
+- Works now: The new-test form accepts a direct UploadThing image upload and saves its returned URL with the product.
+- Next: Verify a real upload and test creation with UploadThing credentials configured.
