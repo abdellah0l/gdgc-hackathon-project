@@ -432,7 +432,7 @@ export function TestDetail({ testId }: { testId: string }) {
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-left text-sm">
+              <table className="w-full min-w-max text-left text-sm">
                 <thead>
                   <tr className="border-b border-border text-muted-foreground">
                     <th className="py-2 pr-4 font-medium">Name</th>

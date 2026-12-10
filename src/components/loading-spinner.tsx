@@ -12,7 +12,7 @@ export default function LoadingSpinner({ size = 'md', className = '' }: LoadingS
 
   return (
     <div className={`${sizeClasses[size]} ${className}`}>
-      <div className="animate-spin rounded-full h-full w-full border-2 border-gray-300 border-t-primary"></div>
+      <div className="h-full w-full animate-spin rounded-full border-2 border-border border-t-primary motion-reduce:animate-none"></div>
     </div>
   )
 }
