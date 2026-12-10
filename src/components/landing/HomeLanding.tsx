@@ -201,13 +201,13 @@ export function HomeLanding() {
               </p>
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Button size="lg" asChild>
-                  <Link href="/dashboard/new">
+                  <Link href="/auth?next=new-test">
                     Create your first test
                     <ArrowRight aria-hidden />
                   </Link>
                 </Button>
                 <Button variant="outline" size="lg" asChild>
-                  <Link href="/dashboard">Open the dashboard</Link>
+                  <Link href="/auth">Open the dashboard</Link>
                 </Button>
               </div>
               <ul className="space-y-2 text-sm text-muted-foreground">
@@ -376,7 +376,7 @@ export function HomeLanding() {
                   </p>
                 </div>
                 <Button variant="secondary" size="lg" asChild>
-                  <Link href="/dashboard/new">
+                  <Link href="/auth?next=new-test">
                     Create a test
                     <ArrowRight aria-hidden />
                   </Link>
@@ -395,13 +395,13 @@ export function HomeLanding() {
             </p>
             <nav className="flex gap-4 text-sm">
               <Link
-                href="/dashboard"
+                href="/auth"
                 className="rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Dashboard
               </Link>
               <Link
-                href="/dashboard/new"
+                href="/auth?next=new-test"
                 className="rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 New test
