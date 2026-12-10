@@ -10,8 +10,6 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { DemoBadge } from "@/components/dashboard/DemoBadge";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import { VerdictBadge } from "@/components/dashboard/VerdictBadge";
-import { mockTestList } from "@/mocks/fixtures";
-import { USE_MOCKS } from "@/mocks/mock-mode";
 import type { TestListItem } from "@/types";
 import { formatDate, formatDZD } from "@/components/format";
 import { trpc } from "@/utils/trpc";
@@ -100,12 +98,11 @@ function LoadingGrid() {
 
 export function DashboardList() {
   const query = trpc.tests.list.useQuery(undefined, {
-    enabled: !USE_MOCKS,
     retry: false,
   });
 
-  const isLoading = !USE_MOCKS && query.isLoading;
-  const data = USE_MOCKS ? mockTestList : query.data;
+  const isLoading = query.isLoading;
+  const data = query.data ?? [];
 
   return (
     <main className="dark min-h-screen bg-background text-foreground">
