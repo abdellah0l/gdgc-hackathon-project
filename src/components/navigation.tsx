@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, MapPin, PackageCheck } from "lucide-react";
+import { LogOut, MapPin } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
@@ -37,9 +38,7 @@ export function Navigation() {
             href="/"
             className="flex min-h-11 items-center gap-2 rounded-md text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <PackageCheck aria-hidden className="size-5" />
-            </span>
+            <Image src="/logo.png" alt="" width={40} height={40} priority className="size-10" />
             ProCom
           </Link>
           <span className="hidden items-center gap-2 text-sm text-muted-foreground md:flex">
