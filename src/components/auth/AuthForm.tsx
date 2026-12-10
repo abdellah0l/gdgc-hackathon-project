@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/use-auth";
 import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
 import LoadingSpinner from "@/components/loading-spinner";
 
 type AuthMode = "sign-in" | "sign-up";
@@ -133,8 +134,8 @@ export default function AuthForm({ redirectTo }: AuthFormProps) {
   }
 
   return (
-    <main className="dark min-h-screen bg-background px-4 py-12 text-foreground md:px-6">
-      <Card className="mx-auto w-full max-w-md rounded-lg p-4 md:p-6">
+    <main className="px-4 py-12 md:px-6">
+      <Card className="mx-auto w-full max-w-md rounded-lg border-transparent p-4 shadow-none md:p-6">
         {isLoading || isSignedIn ? (
           <CardContent className="flex flex-col items-center gap-4 px-0 py-6 text-center">
             <span aria-hidden="true">
@@ -150,7 +151,7 @@ export default function AuthForm({ redirectTo }: AuthFormProps) {
           <>
             <CardHeader className="px-0">
               <CardTitle className="text-center">
-                <h1 className="text-4xl font-bold">
+                <h1 className="text-2xl font-semibold">
                   {isSignUp ? "Create your account" : "Welcome back"}
                 </h1>
               </CardTitle>
@@ -169,21 +170,21 @@ export default function AuthForm({ redirectTo }: AuthFormProps) {
               >
                 <Button
                   aria-pressed={!isSignUp}
-                  className="min-h-11"
+                  className={cn("min-h-11", !isSignUp && "bg-card hover:bg-card")}
                   disabled={isSubmitting}
                   onClick={() => changeMode("sign-in")}
                   type="button"
-                  variant={!isSignUp ? "secondary" : "ghost"}
+                  variant={!isSignUp ? "outline" : "ghost"}
                 >
                   Sign in
                 </Button>
                 <Button
                   aria-pressed={isSignUp}
-                  className="min-h-11"
+                  className={cn("min-h-11", isSignUp && "bg-card hover:bg-card")}
                   disabled={isSubmitting}
                   onClick={() => changeMode("sign-up")}
                   type="button"
-                  variant={isSignUp ? "secondary" : "ghost"}
+                  variant={isSignUp ? "outline" : "ghost"}
                 >
                   Sign up
                 </Button>

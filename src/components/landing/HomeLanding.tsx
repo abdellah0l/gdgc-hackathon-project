@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   Activity,
@@ -15,7 +16,6 @@ import {
   TrendingDown,
   TrendingUp,
   Wand2,
-  Watch,
   type LucideIcon,
 } from "lucide-react";
 
@@ -23,7 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DemoBadge } from "@/components/dashboard/DemoBadge";
-import { VerdictBadge } from "@/components/dashboard/VerdictBadge";
+import { VerdictBadge, VerdictLabel } from "@/components/dashboard/VerdictBadge";
 import { formatDZD, formatNumber } from "@/components/format";
 
 const STEPS: { icon: LucideIcon; title: string; body: string }[] = [
@@ -107,6 +107,9 @@ const EXAMPLE_ROWS = [
   { label: "Cost per order", value: formatDZD(600) },
 ];
 
+const WATCH_PHOTO =
+  "https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=800&h=800&fit=crop&fm=jpg&q=80&exp=4";
+
 function Container({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 md:px-6">{children}</div>
@@ -115,20 +118,30 @@ function Container({ children }: { children: ReactNode }) {
 
 function HeroPreview() {
   return (
-    <Card className="gap-0 overflow-hidden py-0">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border p-4 sm:p-6">
-        <div className="flex items-center gap-3">
-          <div className="flex size-12 items-center justify-center rounded-md bg-muted">
-            <Watch aria-hidden className="size-5" />
-          </div>
-          <div>
-            <p className="text-lg font-semibold">Smart watch</p>
-            <p className="text-sm text-muted-foreground">
-              3-day test · {formatDZD(6000)} ad budget
-            </p>
-          </div>
-        </div>
+    <Card className="gap-0 overflow-hidden rounded-lg border-transparent py-0 shadow-none">
+      <div className="flex items-center justify-between gap-2 px-4 pt-4 sm:px-6 sm:pt-6">
+        <VerdictLabel verdict="promising" />
         <DemoBadge />
+      </div>
+      <div className="relative mx-4 my-4 aspect-video sm:mx-6">
+        <Image
+          src={WATCH_PHOTO}
+          alt="Black smart watch"
+          fill
+          priority
+          sizes="(min-width: 1024px) 40vw, 100vw"
+          className="object-contain"
+        />
+      </div>
+      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border px-4 pb-4 sm:px-6 sm:pb-6">
+        <div>
+          <p className="text-lg font-medium">Smart watch</p>
+          <p className="text-sm text-muted-foreground">3-day test</p>
+        </div>
+        <p className="text-lg font-semibold">
+          {formatDZD(6000)}{" "}
+          <span className="text-sm font-normal text-muted-foreground">/ ad budget</span>
+        </p>
       </div>
 
       <dl className="grid grid-cols-3 gap-4 border-b border-border p-4 sm:p-6">
@@ -146,34 +159,10 @@ function HeroPreview() {
         </div>
       </dl>
 
-      <div className="space-y-4 p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-muted-foreground">Verdict</p>
-          <VerdictBadge verdict="promising" />
-        </div>
-        <div>
-          <p className="text-2xl font-semibold">Buy {formatNumber(27)} units</p>
-          <p className="text-base text-muted-foreground">
-            Expected profit {formatDZD(24300)}
-          </p>
-        </div>
-
-        <div aria-hidden className="flex items-end gap-2 pt-2">
-          {[
-            { height: "h-8", label: "Day 1" },
-            { height: "h-12", label: "Day 2" },
-            { height: "h-16", label: "Day 3" },
-          ].map((bar) => (
-            <div key={bar.label} className="flex-1 space-y-2">
-              <div className={`${bar.height} w-full rounded-md bg-primary/70`} />
-              <p className="text-center text-sm text-muted-foreground">
-                {bar.label}
-              </p>
-            </div>
-          ))}
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Pre-orders collected per test day.
+      <div className="p-4 sm:p-6">
+        <p className="text-2xl font-semibold">Buy {formatNumber(27)} units</p>
+        <p className="text-base text-muted-foreground">
+          Expected profit {formatDZD(24300)}
         </p>
       </div>
     </Card>
@@ -182,8 +171,8 @@ function HeroPreview() {
 
 export function HomeLanding() {
   return (
-    <main className="dark min-h-screen bg-background text-foreground">
-      <section className="border-b border-border">
+    <main>
+      <section>
         <Container>
           <div className="grid gap-12 py-12 md:py-16 lg:grid-cols-2 lg:items-center">
             <div className="space-y-6">
@@ -200,13 +189,13 @@ export function HomeLanding() {
                 to order and the profit to expect.
               </p>
               <div className="flex flex-col gap-3 sm:flex-row">
-                <Button size="lg" asChild>
+                <Button size="lg" className="min-h-11" asChild>
                   <Link href="/auth?next=new-test">
                     Create your first test
                     <ArrowRight aria-hidden />
                   </Link>
                 </Button>
-                <Button variant="outline" size="lg" asChild>
+                <Button variant="outline" size="lg" className="min-h-11 bg-card" asChild>
                   <Link href="/auth">Open the dashboard</Link>
                 </Button>
               </div>
@@ -231,9 +220,9 @@ export function HomeLanding() {
         </Container>
       </section>
 
-      <section className="border-b border-border">
+      <section>
         <Container>
-          <div className="space-y-2 py-12 md:py-16">
+          <div className="space-y-2 pt-12 pb-6">
             <h2 className="text-2xl font-semibold">
               From one product to a decision
             </h2>
@@ -243,12 +232,12 @@ export function HomeLanding() {
             </p>
           </div>
 
-          <ol className="grid gap-6 pb-12 md:grid-cols-2 md:pb-16 lg:grid-cols-4">
+          <ol className="grid gap-6 pb-6 md:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((step, index) => {
               const Icon = step.icon;
               return (
                 <li key={step.title}>
-                  <Card className="h-full gap-4">
+                  <Card className="h-full gap-4 rounded-lg border-transparent shadow-none">
                     <CardContent className="space-y-3 px-4 sm:px-6">
                       <div className="flex items-center justify-between">
                         <div className="flex size-12 items-center justify-center rounded-md bg-muted">
@@ -269,7 +258,7 @@ export function HomeLanding() {
         </Container>
       </section>
 
-      <section className="border-b border-border">
+      <section>
         <Container>
           <div className="grid gap-8 py-12 md:py-16 lg:grid-cols-2 lg:items-center">
             <div className="space-y-4">
@@ -286,7 +275,7 @@ export function HomeLanding() {
                   const Icon = item.icon;
                   return (
                     <li key={item.title} className="flex gap-3">
-                      <div className="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted">
+                      <div className="flex size-12 shrink-0 items-center justify-center rounded-md bg-card">
                         <Icon aria-hidden className="size-5" />
                       </div>
                       <div>
@@ -299,7 +288,7 @@ export function HomeLanding() {
               </ul>
             </div>
 
-            <Card className="gap-0 overflow-hidden py-0">
+            <Card className="gap-0 overflow-hidden rounded-lg border-transparent py-0 shadow-none">
               <CardHeader className="border-b border-border px-4 py-4 sm:px-6">
                 <p className="text-sm text-muted-foreground">Example test</p>
                 <CardTitle className="text-lg">Smart watch · 3 days</CardTitle>
@@ -329,9 +318,9 @@ export function HomeLanding() {
         </Container>
       </section>
 
-      <section className="border-b border-border">
+      <section>
         <Container>
-          <div className="space-y-2 py-12 md:py-16">
+          <div className="space-y-2 pt-12 pb-6">
             <h2 className="text-2xl font-semibold">Three verdicts, one next move</h2>
             <p className="max-w-prose text-base text-muted-foreground">
               Every test ends with a decision you can explain to your team, not a
@@ -339,11 +328,14 @@ export function HomeLanding() {
             </p>
           </div>
 
-          <div className="grid gap-6 pb-12 md:grid-cols-3 md:pb-16">
+          <div className="grid gap-6 pb-6 md:grid-cols-3">
             {VERDICTS.map((verdict) => {
               const Icon = verdict.icon;
               return (
-                <Card key={verdict.title} className="h-full gap-4">
+                <Card
+                  key={verdict.title}
+                  className="h-full gap-4 rounded-lg border-transparent shadow-none"
+                >
                   <CardHeader className="space-y-3 px-4 sm:px-6">
                     <div className="flex size-12 items-center justify-center rounded-md bg-muted">
                       <Icon aria-hidden className="size-5" />
@@ -364,7 +356,7 @@ export function HomeLanding() {
       <section>
         <Container>
           <div className="py-12 md:py-16">
-            <Card className="px-4 py-8 sm:px-6">
+            <Card className="rounded-lg border-transparent px-4 py-8 shadow-none sm:px-6">
               <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
                 <div className="space-y-2">
                   <h2 className="text-2xl font-semibold">
@@ -375,7 +367,7 @@ export function HomeLanding() {
                     minutes. No card, no payment and no stock at risk.
                   </p>
                 </div>
-                <Button variant="secondary" size="lg" asChild>
+                <Button size="lg" className="min-h-11" asChild>
                   <Link href="/auth?next=new-test">
                     Create a test
                     <ArrowRight aria-hidden />
@@ -387,7 +379,7 @@ export function HomeLanding() {
         </Container>
       </section>
 
-      <footer className="border-t border-border">
+      <footer className="border-t border-border bg-card">
         <Container>
           <div className="flex flex-col gap-4 py-8 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-muted-foreground">
@@ -396,13 +388,13 @@ export function HomeLanding() {
             <nav className="flex gap-4 text-sm">
               <Link
                 href="/auth"
-                className="rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-11 items-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Dashboard
               </Link>
               <Link
                 href="/auth?next=new-test"
-                className="rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-11 items-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 New test
               </Link>

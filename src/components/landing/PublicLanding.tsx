@@ -106,7 +106,7 @@ function OrderForm({ slug, price }: { slug: string; price: number }) {
   if (submitted) {
     return (
       <div className="space-y-4 text-center">
-        <CheckCircle2 aria-hidden className="mx-auto size-8 text-primary" />
+        <CheckCircle2 aria-hidden className="mx-auto size-8 text-chart-2" />
         <div className="space-y-1">
           <h2 className="text-2xl font-semibold">Pre-order received</h2>
           <p className="text-base text-muted-foreground">
@@ -129,7 +129,7 @@ function OrderForm({ slug, price }: { slug: string; price: number }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
-      <p className="flex items-start gap-2 rounded-md border border-border bg-muted p-3 text-sm">
+      <p className="flex items-start gap-2 rounded-md bg-muted p-3 text-sm">
         <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
         <span>
           This is a pre-order. No payment is taken now and you can cancel at any time.
@@ -185,6 +185,7 @@ function OrderForm({ slug, price }: { slug: string; price: number }) {
         <Label htmlFor="order-address">Delivery address</Label>
         <Textarea
           id="order-address"
+          className="bg-card"
           value={form.address}
           onChange={(event) => update("address", event.target.value)}
           autoComplete="street-address"
@@ -207,7 +208,7 @@ function OrderForm({ slug, price }: { slug: string; price: number }) {
 
       <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
         <span className="text-lg font-semibold">{formatDZD(price)}</span>
-        <Button type="submit" size="lg" disabled={create.isPending}>
+        <Button type="submit" size="lg" className="min-h-11" disabled={create.isPending}>
           {create.isPending ? (
             <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
           ) : (
@@ -222,9 +223,7 @@ function OrderForm({ slug, price }: { slug: string; price: number }) {
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="dark min-h-screen bg-background text-foreground">
-      <div className="mx-auto w-full max-w-6xl px-4 py-12 md:px-6">{children}</div>
-    </main>
+    <main className="mx-auto w-full max-w-6xl px-4 py-6 md:px-6 md:py-12">{children}</main>
   );
 }
 
@@ -255,7 +254,7 @@ export function PublicLanding({ slug }: { slug: string }) {
     const notFound = error.data?.code === "NOT_FOUND";
     return (
       <Shell>
-        <Card className="mx-auto max-w-xl">
+        <Card className="mx-auto max-w-xl rounded-lg border-transparent shadow-none">
           <CardContent className="flex flex-col items-start gap-4 px-4 py-6 sm:px-6">
             <div className="flex items-center gap-2">
               <AlertTriangle aria-hidden className="text-destructive" />
@@ -282,7 +281,7 @@ export function PublicLanding({ slug }: { slug: string }) {
   if (!data) {
     return (
       <Shell>
-        <Card className="mx-auto max-w-xl">
+        <Card className="mx-auto max-w-xl rounded-lg border-transparent shadow-none">
           <CardContent className="px-4 py-6 sm:px-6">
             <p className="text-base">This pre-order page is not available.</p>
           </CardContent>
@@ -295,14 +294,14 @@ export function PublicLanding({ slug }: { slug: string }) {
     <Shell>
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
         <div className="space-y-6">
-          <div className="relative aspect-square w-full overflow-hidden rounded-lg border border-border bg-muted">
+          <div className="relative aspect-4/3 w-full overflow-hidden rounded-lg bg-card lg:aspect-square">
             <Image
               src={data.imageUrl}
               alt={data.productName}
               fill
               priority
               sizes="(min-width: 1024px) 50vw, 100vw"
-              className="object-cover"
+              className="object-contain p-4"
             />
           </div>
           {data.videoUrl ? (
@@ -310,7 +309,7 @@ export function PublicLanding({ slug }: { slug: string }) {
               controls
               src={data.videoUrl}
               aria-label={`${data.productName} ad video`}
-              className="w-full rounded-lg border border-border"
+              className="w-full rounded-lg"
             />
           ) : null}
         </div>
@@ -326,7 +325,7 @@ export function PublicLanding({ slug }: { slug: string }) {
             </p>
           </div>
 
-          <Card>
+          <Card className="rounded-lg border-transparent shadow-none">
             <CardHeader>
               <CardTitle className="text-lg">Reserve yours</CardTitle>
               <CardDescription>One unit per order.</CardDescription>
