@@ -1,10 +1,13 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, Wand2 } from "lucide-react";
 import toast from "react-hot-toast";
+import { generateUploadDropzone } from "@uploadthing/react";
+import type { OurFileRouter } from "@/app/api/v1/uploadthing/core";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +24,10 @@ import { mockTestDetail } from "@/mocks/fixtures";
 import { USE_MOCKS } from "@/mocks/mock-mode";
 import { createTestInput } from "@/server/contract";
 import { trpc } from "@/utils/trpc";
+
+const UploadDropzone = generateUploadDropzone<OurFileRouter>({
+  url: "/api/v1/uploadthing",
+});
 
 type FormState = {
   name: string;
@@ -58,6 +65,7 @@ export function NewTestForm() {
   const utils = trpc.useUtils();
   const [form, setForm] = useState<FormState>(INITIAL);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [isUploading, setIsUploading] = useState(false);
 
   const create = trpc.tests.create.useMutation({
     onSuccess: (data) => {
@@ -104,6 +112,7 @@ export function NewTestForm() {
   }
 
   const isSubmitting = create.isPending;
+  const isBusy = isSubmitting || isUploading;
 
   return (
     <main className="dark min-h-screen bg-background text-foreground">
@@ -161,21 +170,76 @@ export function NewTestForm() {
                   <FieldError id="description-error" messages={errors.description} />
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="imageUrl">Product photo URL</Label>
-                  <Input
-                    id="imageUrl"
-                    type="url"
-                    value={form.imageUrl}
-                    onChange={(event) => update("imageUrl", event.target.value)}
-                    placeholder="https://utfs.io/f/..."
-                    aria-invalid={Boolean(errors.imageUrl)}
-                    aria-describedby={errors.imageUrl ? "imageUrl-error" : "imageUrl-help"}
+                <div
+                  className="space-y-2"
+                  role="group"
+                  aria-labelledby="image-upload-label"
+                  aria-describedby={errors.imageUrl ? "imageUrl-help imageUrl-error" : "imageUrl-help"}
+                >
+                  <Label id="image-upload-label">Product photo</Label>
+                  <UploadDropzone
+                    endpoint="imageUploader"
+                    disabled={isBusy}
+                    appearance={{
+                      container: "rounded-lg border border-dashed border-border bg-muted/40",
+                      label: "text-foreground",
+                      allowedContent: "text-muted-foreground",
+                      button: "rounded-md bg-primary text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                      uploadIcon: "text-muted-foreground",
+                    }}
+                    content={{
+                      label: form.imageUrl
+                        ? "Drop another image here or click to replace it"
+                        : "Drop your product image here or click to browse",
+                      button: form.imageUrl ? "Upload replacement" : "Upload image",
+                      allowedContent: "Images up to 4 MB",
+                    }}
+                    onUploadBegin={() => setIsUploading(true)}
+                    onUploadAborted={() => setIsUploading(false)}
+                    onClientUploadComplete={(files) => {
+                      setIsUploading(false);
+                      const imageUrl = files[0]?.ufsUrl;
+                      if (!imageUrl) {
+                        const message = "The upload finished without an image URL. Please try again.";
+                        setErrors((current) => ({ ...current, imageUrl: [message] }));
+                        toast.error(message);
+                        return;
+                      }
+
+                      update("imageUrl", imageUrl);
+                      toast.success("Product image uploaded");
+                    }}
+                    onUploadError={(error) => {
+                      setIsUploading(false);
+                      setErrors((current) => ({ ...current, imageUrl: [error.message] }));
+                      toast.error(error.message);
+                    }}
                   />
                   <p id="imageUrl-help" className="text-sm text-muted-foreground">
-                    Paste the https URL of the product photo (for example an UploadThing
-                    upload).
+                    Upload a product image; it will be attached when you create the test.
                   </p>
+                  {form.imageUrl ? (
+                    <div className="flex flex-col gap-3 rounded-md border border-border p-4 sm:flex-row sm:items-center">
+                      <Image
+                        src={form.imageUrl}
+                        alt={`${form.name || "Product"} image preview`}
+                        width={64}
+                        height={64}
+                        className="size-16 rounded-md object-cover"
+                      />
+                      <p role="status" className="text-sm text-muted-foreground">
+                        Product image uploaded.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={isBusy}
+                        onClick={() => update("imageUrl", "")}
+                      >
+                        Clear image
+                      </Button>
+                    </div>
+                  ) : null}
                   <FieldError id="imageUrl-error" messages={errors.imageUrl} />
                 </div>
               </div>
@@ -249,7 +313,7 @@ export function NewTestForm() {
                 <Button variant="outline" size="lg" asChild>
                   <Link href="/dashboard">Cancel</Link>
                 </Button>
-                <Button type="submit" size="lg" disabled={isSubmitting}>
+                <Button type="submit" size="lg" disabled={isBusy}>
                   {isSubmitting ? (
                     <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
                   ) : (
