@@ -14,3 +14,7 @@
 ## Light product UI (agreed with Abdellah)
 - Works now: light theme on every page, dashboard with sidebar, search and filters (verdict, ad budget, status) kept in the URL, new test page layout, 11 seeded products with photos on white.
 - Next: to show the selling price or pre-order count on the product cards, `testListItem` in the contract needs those two fields.
+
+## Logo
+- Works now: the ProCom logo is in the header, the home page footer, the browser tab and the phone home-screen icon.
+- Next: nothing planned.

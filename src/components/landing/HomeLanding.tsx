@@ -382,7 +382,8 @@ export function HomeLanding() {
       <footer className="border-t border-border bg-card">
         <Container>
           <div className="flex flex-col gap-4 py-8 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">
+            <p className="flex items-center gap-3 text-sm text-muted-foreground">
+              <Image src="/logo.png" alt="" width={32} height={32} className="size-8" />
               ProCom — pre-order demand testing for e-commerce sellers.
             </p>
             <nav className="flex gap-4 text-sm">
