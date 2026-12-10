@@ -20,7 +20,7 @@ export type TestStatus =
 
 type BadgeVariant = "default" | "secondary" | "destructive" | "outline";
 
-const STATUS: Record<
+export const STATUS: Record<
   TestStatus,
   { label: string; variant: BadgeVariant; icon: LucideIcon; spin?: boolean }
 > = {
@@ -32,8 +32,8 @@ const STATUS: Record<
     spin: true,
   },
   video_ready: { label: "Video ready", variant: "outline", icon: Video },
-  running: { label: "Running", variant: "default", icon: Play },
-  finished: { label: "Finished", variant: "default", icon: CircleCheck },
+  running: { label: "Running", variant: "outline", icon: Play },
+  finished: { label: "Finished", variant: "secondary", icon: CircleCheck },
   failed: { label: "Failed", variant: "destructive", icon: CircleX },
 };
 

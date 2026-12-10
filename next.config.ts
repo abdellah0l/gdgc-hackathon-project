@@ -67,7 +67,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'hwbus3icbz.ufs.sh',
+        hostname: '*.ufs.sh',
         port: '',
         pathname: '/f/**',
       },

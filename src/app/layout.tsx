@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
+import { Figtree } from "next/font/google";
 import { Toaster } from "react-hot-toast";
 import QueryProvider from "@/components/query-provider";
 import { Navigation } from "@/components/navigation";
 import "./globals.css";
 
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
+
 // configures here the metadata for your application
 export const metadata: Metadata = {
-  title: "My App",
-  description: "A modern full-stack application",
+  title: "ProCom",
+  description: "Test product demand with pre-orders before you buy the stock.",
 };
 
 export default function RootLayout({
@@ -16,26 +19,26 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="antialiased bg-black text-white">
+    <html lang="en" className={figtree.variable}>
+      <body className="antialiased">
         <QueryProvider>
           <Toaster
           position="top-center"
           toastOptions={{
             duration: 4000,
             style: {
-              background: '#363636',
-              color: '#fff',
+              background: 'var(--primary)',
+              color: 'var(--primary-foreground)',
             },
             success: {
               iconTheme: {
-                primary: '#22c55e',
+                primary: 'var(--chart-2)',
                 secondary: '#fff',
               },
             },
             error: {
               iconTheme: {
-                primary: '#ef4444',
+                primary: 'var(--destructive)',
                 secondary: '#fff',
               },
             },

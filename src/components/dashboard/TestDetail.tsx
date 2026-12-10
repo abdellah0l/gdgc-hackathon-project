@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -22,7 +22,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
@@ -36,9 +35,10 @@ import { DailyChart } from "@/components/dashboard/DailyChart";
 import { DemoBadge } from "@/components/dashboard/DemoBadge";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
-import { VerdictBadge } from "@/components/dashboard/VerdictBadge";
+import { VerdictLabel } from "@/components/dashboard/VerdictBadge";
 import { mockTestDetail } from "@/mocks/fixtures";
 import { USE_MOCKS } from "@/mocks/mock-mode";
+import { cn } from "@/lib/utils";
 import { trpc } from "@/utils/trpc";
 import {
   formatDate,
@@ -50,11 +50,11 @@ import {
 
 type Scenario = "promising" | "risky" | "weak";
 
+const CONFIDENCE = { low: "Low", medium: "Medium", high: "High" } as const;
+
 function PageShell({ children }: { children: ReactNode }) {
   return (
-    <main className="dark min-h-screen bg-background text-foreground">
-      <div className="mx-auto w-full max-w-6xl px-4 py-12 md:px-6">{children}</div>
-    </main>
+    <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6 md:px-6">{children}</div>
   );
 }
 
@@ -62,29 +62,43 @@ function BackLink() {
   return (
     <Link
       href="/dashboard"
-      className="inline-flex items-center gap-2 rounded-md text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <ArrowLeft aria-hidden className="size-4" />
-      Back to dashboard
+      Back to products
     </Link>
   );
 }
 
 function DetailSkeleton() {
   return (
-    <div className="animate-pulse space-y-6 pt-8" aria-hidden>
-      <div className="flex gap-4">
-        <div className="size-24 rounded-lg bg-muted" />
-        <div className="flex-1 space-y-3">
-          <div className="h-4 w-32 rounded bg-muted" />
-          <div className="h-8 w-1/2 rounded bg-muted" />
-          <div className="h-4 w-2/3 rounded bg-muted" />
-        </div>
+    <div role="status">
+      <span className="sr-only">Loading the test</span>
+      <div
+        aria-hidden
+        className="grid animate-pulse gap-4 motion-reduce:animate-none lg:grid-cols-2"
+      >
+        <div className="aspect-4/3 rounded-lg bg-card" />
+        <div className="h-80 rounded-lg bg-card" />
       </div>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="h-48 rounded-lg bg-muted lg:col-span-2" />
-        <div className="h-48 rounded-lg bg-muted" />
-      </div>
+    </div>
+  );
+}
+
+function Panel({ className, ...props }: ComponentProps<typeof Card>) {
+  return (
+    <Card
+      className={cn("gap-4 rounded-lg border-transparent py-4 shadow-none md:py-6", className)}
+      {...props}
+    />
+  );
+}
+
+function Figure({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="text-lg font-semibold">{value}</dd>
     </div>
   );
 }
@@ -149,8 +163,8 @@ export function TestDetail({ testId }: { testId: string }) {
     return (
       <PageShell>
         <BackLink />
-        <Card className="mt-8">
-          <CardContent className="flex flex-col items-start gap-4 px-4 py-6 sm:px-6">
+        <Panel>
+          <CardContent className="flex flex-col items-start gap-4 px-4 md:px-6">
             <div className="flex items-center gap-2">
               <AlertTriangle aria-hidden className="text-destructive" />
               <h1 className="text-lg font-semibold">This test could not be loaded</h1>
@@ -160,7 +174,7 @@ export function TestDetail({ testId }: { testId: string }) {
               Try again
             </Button>
           </CardContent>
-        </Card>
+        </Panel>
       </PageShell>
     );
   }
@@ -169,11 +183,11 @@ export function TestDetail({ testId }: { testId: string }) {
     return (
       <PageShell>
         <BackLink />
-        <Card className="mt-8">
-          <CardContent className="px-4 py-6 sm:px-6">
+        <Panel>
+          <CardContent className="px-4 md:px-6">
             <p className="text-base">This test is not available.</p>
           </CardContent>
-        </Card>
+        </Panel>
       </PageShell>
     );
   }
@@ -188,158 +202,118 @@ export function TestDetail({ testId }: { testId: string }) {
     latestOrderAt !== "" &&
     new Date(latestOrderAt).getTime() > new Date(verdict.computedAt).getTime();
   const busy = simulate.isPending || compute.isPending;
+  const hasResults = totals.views > 0;
 
   return (
     <PageShell>
       <BackLink />
 
-      <header className="grid gap-6 py-8 md:grid-cols-[auto_1fr] md:items-start">
-        <Image
-          src={product.imageUrl}
-          alt={product.name}
-          width={160}
-          height={160}
-          className="size-24 rounded-lg border border-border object-cover md:size-32"
-        />
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={test.status} />
-            {isDemoData ? <DemoBadge /> : null}
-            {verdict ? <VerdictBadge verdict={verdict.verdict} /> : null}
-          </div>
-          <h1 className="text-4xl font-bold">{product.name}</h1>
-          <p className="max-w-prose text-base text-muted-foreground">
-            {product.description}
-          </p>
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <span>
-              Price <strong>{formatDZD(product.sellingPrice)}</strong>
-            </span>
-            <span>
-              Unit cost <strong>{formatDZD(product.baseCost)}</strong>
-            </span>
-            <span>
-              Margin <strong>{formatDZD(stats.margin)}</strong>
-            </span>
-          </div>
-          {test.errorMessage ? (
-            <p className="flex items-center gap-2 text-sm text-destructive">
-              <TriangleAlert aria-hidden className="size-4" />
-              {test.errorMessage}
-            </p>
-          ) : null}
-        </div>
-      </header>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel>
+          <CardContent className="space-y-4 px-4 md:px-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge status={test.status} />
+              {isDemoData ? <DemoBadge /> : null}
+            </div>
+            <div className="relative aspect-4/3 w-full overflow-hidden">
+              <Image
+                src={product.imageUrl}
+                alt={product.name}
+                fill
+                priority
+                sizes="(min-width: 1024px) 40vw, 100vw"
+                className="object-contain"
+              />
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-2xl font-semibold">{product.name}</h1>
+              <p className="max-w-prose text-base text-muted-foreground">{product.description}</p>
+            </div>
+            {test.errorMessage ? (
+              <p className="flex items-center gap-2 text-sm text-destructive">
+                <TriangleAlert aria-hidden className="size-4 shrink-0" />
+                {test.errorMessage}
+              </p>
+            ) : null}
+            <dl className="grid grid-cols-3 gap-4 border-t border-border pt-4">
+              <Figure label="Price" value={formatDZD(product.sellingPrice)} />
+              <Figure label="Unit cost" value={formatDZD(product.baseCost)} />
+              <Figure label="Margin" value={formatDZD(stats.margin)} />
+            </dl>
+          </CardContent>
+        </Panel>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
-          <Card>
-            <CardHeader>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle className="text-lg">Verdict</CardTitle>
-                {verdict ? <VerdictBadge verdict={verdict.verdict} /> : null}
-              </div>
+        <div className="flex flex-col gap-4">
+          <Panel className="flex-1">
+            <CardHeader className="px-4 md:px-6">
+              <h2 className="text-sm text-muted-foreground uppercase">Verdict</h2>
             </CardHeader>
-            <CardContent className="space-y-4 px-4 sm:px-6">
+            <CardContent className="space-y-4 px-4 md:px-6">
               {verdict ? (
                 <>
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <div>
-                      <p className="text-sm text-muted-foreground">Confidence</p>
-                      <p className="text-lg font-semibold capitalize">{verdict.confidence}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">Units to buy</p>
-                      <p className="text-lg font-semibold">
-                        {formatNumber(verdict.unitsToBuy)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">Expected profit</p>
-                      <p className="text-lg font-semibold">
-                        {formatDZD(verdict.expectedProfit)}
-                      </p>
-                    </div>
-                  </div>
+                  <VerdictLabel
+                    verdict={verdict.verdict}
+                    className="text-2xl font-semibold [&_svg]:size-6"
+                  />
+                  <dl className="grid grid-cols-3 gap-4">
+                    <Figure label="Units to buy" value={formatNumber(verdict.unitsToBuy)} />
+                    <Figure label="Expected profit" value={formatDZD(verdict.expectedProfit)} />
+                    <Figure label="Confidence" value={CONFIDENCE[verdict.confidence]} />
+                  </dl>
                   <p className="max-w-prose text-base">{verdict.explanation}</p>
                   {isStale ? (
-                    <p className="flex items-start gap-2 text-sm text-muted-foreground">
-                      <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0" />
-                      New orders arrived after this verdict. Recompute it before deciding.
+                    <p className="flex items-start gap-2 rounded-md bg-muted p-3 text-sm">
+                      <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-chart-4" />
+                      New pre-orders arrived after this verdict. Recompute it before deciding.
                     </p>
                   ) : null}
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-                    <span className="inline-flex items-center gap-2">
-                      <Clock aria-hidden className="size-4" />
-                      Computed {formatDateTime(verdict.computedAt)}
-                    </span>
-                    {isStale ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleCompute}
-                        disabled={busy}
-                      >
-                        Recompute
-                      </Button>
-                    ) : null}
-                  </div>
+                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Clock aria-hidden className="size-4" />
+                    Computed {formatDateTime(verdict.computedAt)}
+                  </p>
                 </>
               ) : (
-                <p className="max-w-prose text-sm text-muted-foreground">
-                  No verdict yet. Run a simulation, then recompute to get the buy
-                  recommendation and expected profit.
-                </p>
+                <>
+                  <p className="text-2xl font-semibold">No verdict yet</p>
+                  <p className="max-w-prose text-base text-muted-foreground">
+                    {hasResults
+                      ? "This test has results. Compute the verdict to get the units to buy and the expected profit."
+                      : "Run a simulation first, then compute the verdict to get the units to buy and the expected profit."}
+                  </p>
+                </>
               )}
+              <Button
+                variant={hasResults && (isStale || !verdict) ? "default" : "outline"}
+                size="lg"
+                className="min-h-11 w-full"
+                onClick={handleCompute}
+                disabled={busy || !hasResults}
+              >
+                <RefreshCw
+                  aria-hidden
+                  className={cn(compute.isPending && "animate-spin motion-reduce:animate-none")}
+                />
+                {compute.isPending
+                  ? "Computing verdict..."
+                  : verdict
+                    ? "Recompute verdict"
+                    : "Compute verdict"}
+              </Button>
             </CardContent>
-          </Card>
+          </Panel>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <StatCard label="Margin" value={formatDZD(stats.margin)} />
-            <StatCard label="Margin rate" value={formatPercent(stats.marginPct)} />
-            <StatCard label="Click rate" value={formatPercent(stats.clickRate)} />
-            <StatCard label="Order rate" value={formatPercent(stats.orderRate)} />
-            <StatCard
-              label="Cost per order"
-              value={stats.costPerOrder === null ? "—" : formatDZD(stats.costPerOrder)}
-              hint={`Break-even ${formatDZD(stats.breakEvenCostPerOrder)}`}
-            />
-            <StatCard
-              label="Test window"
-              value={`${test.durationDays} days`}
-              hint={
-                test.startedAt && test.endedAt
-                  ? `${formatDate(test.startedAt)} – ${formatDate(test.endedAt)}`
-                  : "Not started yet"
-              }
-            />
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Clicks and orders per day</CardTitle>
-              <CardDescription>Totals are always summed from these daily rows.</CardDescription>
+          <Panel>
+            <CardHeader className="px-4 md:px-6">
+              <h2 className="text-lg font-semibold">Run the test</h2>
+              <CardDescription>
+                A simulation replaces the demo results. It is always labelled as demo data.
+              </CardDescription>
             </CardHeader>
-            <CardContent className="px-4 sm:px-6">
-              <DailyChart daily={daily} />
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Actions</CardTitle>
-              <CardDescription>Every simulation is labelled as demo data.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4 px-4 sm:px-6">
+            <CardContent className="space-y-4 px-4 md:px-6">
               <div className="space-y-2">
                 <Label htmlFor="scenario">Simulation scenario</Label>
-                <Select
-                  value={scenario}
-                  onValueChange={(value) => setScenario(value as Scenario)}
-                >
-                  <SelectTrigger id="scenario" className="w-full">
+                <Select value={scenario} onValueChange={(value) => setScenario(value as Scenario)}>
+                  <SelectTrigger id="scenario" className="min-h-11 w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -349,85 +323,77 @@ export function TestDetail({ testId }: { testId: string }) {
                   </SelectContent>
                 </Select>
               </div>
-              <Button
-                size="lg"
-                className="w-full"
-                onClick={handleSimulate}
-                disabled={busy || test.status === "generating_video"}
-              >
-                {simulate.isPending ? (
-                  <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
-                ) : (
-                  <Sparkles aria-hidden />
-                )}
-                Run simulation
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                className="w-full"
-                onClick={handleCompute}
-                disabled={busy || totals.views === 0}
-              >
-                <RefreshCw aria-hidden />
-                Recompute verdict
-              </Button>
-              {totals.views === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  Add views with a simulation before computing a verdict.
-                </p>
-              ) : null}
-              <Button variant="ghost" size="lg" asChild className="w-full">
-                <Link href={`/p/${test.landingSlug}`} target="_blank" rel="noreferrer">
-                  <ExternalLink aria-hidden />
-                  Open pre-order page
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Totals</CardTitle>
-            </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-4 px-4 sm:px-6">
-              <div>
-                <p className="text-sm text-muted-foreground">Spend</p>
-                <p className="text-lg font-semibold">{formatDZD(totals.spend)}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Ad budget</p>
-                <p className="text-lg font-semibold">{formatDZD(test.adBudget)}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Views</p>
-                <p className="text-lg font-semibold">{formatNumber(totals.views)}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Clicks</p>
-                <p className="text-lg font-semibold">{formatNumber(totals.clicks)}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Orders</p>
-                <p className="text-lg font-semibold">{formatNumber(totals.orders)}</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Button
+                  variant={hasResults ? "outline" : "default"}
+                  size="lg"
+                  className="min-h-11"
+                  onClick={handleSimulate}
+                  disabled={busy || test.status === "generating_video"}
+                >
+                  {simulate.isPending ? (
+                    <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
+                  ) : (
+                    <Sparkles aria-hidden />
+                  )}
+                  {simulate.isPending ? "Running..." : "Run simulation"}
+                </Button>
+                <Button variant="outline" size="lg" className="min-h-11" asChild>
+                  <Link href={`/p/${test.landingSlug}`} target="_blank" rel="noreferrer">
+                    <ExternalLink aria-hidden />
+                    Pre-order page
+                  </Link>
+                </Button>
               </div>
             </CardContent>
-          </Card>
+          </Panel>
         </div>
       </div>
 
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle className="text-lg">
-            Pre-orders ({formatNumber(totals.orders)})
-          </CardTitle>
-          <CardDescription>
-            Phone and address are private and visible only to you.
-          </CardDescription>
+      <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <StatCard
+          label="Ad spend"
+          value={formatDZD(totals.spend)}
+          hint={`of ${formatDZD(test.adBudget)}`}
+        />
+        <StatCard label="Views" value={formatNumber(totals.views)} />
+        <StatCard label="Clicks" value={formatNumber(totals.clicks)} />
+        <StatCard label="Pre-orders" value={formatNumber(totals.orders)} />
+        <StatCard
+          label="Cost per order"
+          value={stats.costPerOrder === null ? "—" : formatDZD(stats.costPerOrder)}
+          hint={`Break-even ${formatDZD(stats.breakEvenCostPerOrder)}`}
+        />
+        <StatCard label="Click rate" value={formatPercent(stats.clickRate)} hint="Clicks / views" />
+        <StatCard label="Order rate" value={formatPercent(stats.orderRate)} hint="Orders / clicks" />
+        <StatCard
+          label="Test window"
+          value={`${test.durationDays} days`}
+          hint={
+            test.startedAt
+              ? `${formatDate(test.startedAt)} – ${test.endedAt ? formatDate(test.endedAt) : "now"}`
+              : "Not started yet"
+          }
+        />
+      </dl>
+
+      <Panel>
+        <CardHeader className="px-4 md:px-6">
+          <h2 className="text-lg font-semibold">Clicks and pre-orders per day</h2>
         </CardHeader>
-        <CardContent className="px-4 sm:px-6">
+        <CardContent className="px-4 md:px-6">
+          <DailyChart daily={daily} />
+        </CardContent>
+      </Panel>
+
+      <Panel>
+        <CardHeader className="px-4 md:px-6">
+          <h2 className="text-lg font-semibold">Pre-orders ({formatNumber(totals.orders)})</h2>
+          <CardDescription>Phone and address are private and visible only to you.</CardDescription>
+        </CardHeader>
+        <CardContent className="px-4 md:px-6">
           {orders.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-base text-muted-foreground">
               No pre-orders yet. Share the pre-order page to start collecting them.
             </p>
           ) : (
@@ -465,7 +431,7 @@ export function TestDetail({ testId }: { testId: string }) {
             </div>
           )}
         </CardContent>
-      </Card>
+      </Panel>
     </PageShell>
   );
 }

@@ -115,32 +115,31 @@ export function NewTestForm() {
   const isBusy = isSubmitting || isUploading;
 
   return (
-    <main className="dark min-h-screen bg-background text-foreground">
-      <div className="mx-auto w-full max-w-3xl px-4 py-12 md:px-6">
+    <div className="mx-auto w-full max-w-3xl px-4 py-6 md:px-6">
         <Link
           href="/dashboard"
-          className="inline-flex items-center gap-2 rounded-md text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeft aria-hidden className="size-4" />
-          Back to dashboard
+          Back to products
         </Link>
 
-        <div className="space-y-2 py-8">
-          <h1 className="text-4xl font-bold">New product test</h1>
+        <div className="space-y-2 pt-2 pb-6">
+          <h1 className="text-2xl font-semibold">New product test</h1>
           <p className="max-w-prose text-base text-muted-foreground">
             Tell us the product, your costs and how much you can spend. We turn it into
             an ad test and a pre-order page.
           </p>
         </div>
 
-        <Card>
-          <CardHeader>
+        <Card className="rounded-lg border-transparent shadow-none">
+          <CardHeader className="px-4 md:px-6">
             <CardTitle className="text-lg">Product and budget</CardTitle>
             <CardDescription>
               All prices and budgets are in Algerian dinars (DZD).
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-4 md:px-6">
             <form onSubmit={handleSubmit} noValidate className="space-y-6">
               <div className="space-y-4">
                 <div className="space-y-2">
@@ -161,6 +160,7 @@ export function NewTestForm() {
                   <Label htmlFor="description">Description</Label>
                   <Textarea
                     id="description"
+                    className="bg-card"
                     value={form.description}
                     onChange={(event) => update("description", event.target.value)}
                     placeholder="What the product is and who it is for"
@@ -181,11 +181,11 @@ export function NewTestForm() {
                     endpoint="imageUploader"
                     disabled={isBusy}
                     appearance={{
-                      container: "rounded-lg border border-dashed border-border bg-muted/40",
-                      label: "text-foreground",
-                      allowedContent: "text-muted-foreground",
-                      button: "rounded-md bg-primary text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring",
-                      uploadIcon: "text-muted-foreground",
+                      container: "flex flex-col items-center gap-2 rounded-lg border border-dashed border-input bg-muted/40 p-6 text-center",
+                      label: "cursor-pointer text-base font-medium text-foreground",
+                      allowedContent: "text-sm text-muted-foreground",
+                      button: "flex min-h-11 cursor-pointer items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                      uploadIcon: "size-12 text-muted-foreground",
                     }}
                     content={{
                       label: form.imageUrl
@@ -225,7 +225,7 @@ export function NewTestForm() {
                         alt={`${form.name || "Product"} image preview`}
                         width={64}
                         height={64}
-                        className="size-16 rounded-md object-cover"
+                        className="size-16 rounded-md object-contain"
                       />
                       <p role="status" className="text-sm text-muted-foreground">
                         Product image uploaded.
@@ -310,10 +310,10 @@ export function NewTestForm() {
               </div>
 
               <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                <Button variant="outline" size="lg" asChild>
+                <Button variant="outline" size="lg" className="min-h-11" asChild>
                   <Link href="/dashboard">Cancel</Link>
                 </Button>
-                <Button type="submit" size="lg" disabled={isBusy}>
+                <Button type="submit" size="lg" className="min-h-11" disabled={isBusy}>
                   {isSubmitting ? (
                     <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
                   ) : (
@@ -326,6 +326,5 @@ export function NewTestForm() {
           </CardContent>
         </Card>
       </div>
-    </main>
   );
 }

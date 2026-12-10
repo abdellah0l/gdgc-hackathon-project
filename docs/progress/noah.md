@@ -10,3 +10,7 @@
 ## AI video and landing copy
 - Works now: `tests.generateVideo` (background job, retry after 10 min if the server died) and `tests.generateLandingCopy`. Tested with mocked models only: the AI Gateway refuses calls until a credit card is added.
 - Next: try both with the real models once the gateway is unlocked. `tests.syncMeta` is not started (not needed for the demo).
+
+## Light product UI (agreed with Abdellah)
+- Works now: light theme on every page, dashboard with sidebar, search and filters (verdict, ad budget, status) kept in the URL, new test page layout, 11 seeded products with photos on white.
+- Next: to show the selling price or pre-order count on the product cards, `testListItem` in the contract needs those two fields.

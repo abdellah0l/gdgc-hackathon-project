@@ -9,12 +9,14 @@ type DailyPoint = {
   orders: number;
 };
 
-type SeriesKey = "clicks" | "orders";
+const SERIES = [
+  { key: "clicks", label: "Clicks" },
+  { key: "orders", label: "Pre-orders" },
+] as const;
 
-const SERIES: { key: SeriesKey; label: string; barClass: string }[] = [
-  { key: "clicks", label: "Clicks", barClass: "fill-primary" },
-  { key: "orders", label: "Orders", barClass: "fill-chart-2" },
-];
+const SLOT = 56;
+const BAR = 24;
+const PLOT = 96; // height of the tallest bar
 
 function Bars({
   daily,
@@ -24,66 +26,78 @@ function Bars({
   series: (typeof SERIES)[number];
 }) {
   const peak = Math.max(1, ...daily.map((point) => point[series.key]));
-  const width = Math.max(daily.length * 44, 176);
+  const width = Math.max(daily.length, 3) * SLOT;
 
   return (
-    <div>
-      <div className="mb-2 flex items-center justify-between text-sm">
-        <span className="font-medium">{series.label}</span>
-        <span className="text-muted-foreground">peak {formatNumber(peak)}</span>
-      </div>
+    <figure>
+      <figcaption className="text-sm text-muted-foreground">{series.label}</figcaption>
       <svg
-        viewBox={`0 0 ${width} 120`}
+        viewBox={`0 0 ${width} 136`}
+        preserveAspectRatio="xMinYMid meet"
         role="img"
-        aria-label={`${series.label} per day`}
-        className="h-32 w-full"
+        aria-label={`${series.label} per day: ${daily
+          .map((point) => `day ${point.day}, ${point[series.key]}`)
+          .join("; ")}`}
+        className="mt-2 h-40 w-full"
       >
         {daily.map((point, index) => {
           const value = point[series.key];
-          const height = Math.round((value / peak) * 84);
-          const x = index * 44 + 10;
+          const height = Math.round((value / peak) * PLOT);
+          const centre = index * SLOT + SLOT / 2;
+          const left = centre - BAR / 2;
+          const right = centre + BAR / 2;
+          const base = 116;
+          const top = base - height;
+          const corner = Math.min(4, height);
 
           return (
-            <g key={point.day}>
+            <g key={point.day} className="group">
               <title>
                 {`Day ${point.day} (${point.date}): ${formatNumber(value)} ${series.label.toLowerCase()}`}
               </title>
-              <rect
-                x={x}
-                y={92 - height}
-                width={24}
-                height={height}
-                rx={2}
-                className={series.barClass}
+              <rect x={index * SLOT} y={0} width={SLOT} height={136} className="fill-transparent" />
+              <path
+                d={`M${left} ${base}V${top + corner}Q${left} ${top} ${left + corner} ${top}H${right - corner}Q${right} ${top} ${right} ${top + corner}V${base}Z`}
+                className="fill-primary transition-opacity group-hover:opacity-70"
               />
               <text
-                x={x + 12}
-                y={110}
+                x={centre}
+                y={top - 6}
                 textAnchor="middle"
-                fontSize={10}
+                fontSize={12}
+                className="fill-foreground font-medium"
+              >
+                {formatNumber(value)}
+              </text>
+              <text
+                x={centre}
+                y={132}
+                textAnchor="middle"
+                fontSize={12}
                 className="fill-muted-foreground"
               >
-                D{point.day}
+                Day {point.day}
               </text>
             </g>
           );
         })}
+        <line x1={0} x2={width} y1={116} y2={116} className="stroke-border" />
       </svg>
-    </div>
+    </figure>
   );
 }
 
 export function DailyChart({ daily }: { daily: DailyPoint[] }) {
   if (daily.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
-        No daily data yet. Run a simulation to see clicks and orders here.
+      <p className="text-base text-muted-foreground">
+        No daily data yet. Run a simulation to see clicks and pre-orders here.
       </p>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="grid gap-6 sm:grid-cols-2">
       {SERIES.map((series) => (
         <Bars key={series.key} daily={daily} series={series} />
       ))}
