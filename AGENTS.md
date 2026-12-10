@@ -51,6 +51,14 @@ Read `DESIGN.md` before any UI work and follow it exactly: tokens only, the type
 spacing scales, shadcn components, mobile first (375 px), and loading, empty, error
 and success states for every screen. If a `FILL IN` value you need is empty, stop and ask the lead.
 
+### Auth UI follow-up (Sohaib)
+- Build the `/auth` signup and sign-in UI with email and password, using the existing `authClient` in `src/lib/auth-client.ts`; Better Auth server and API configuration are already in place.
+- Use the typed Better Auth email signup/sign-in methods. Do not create a parallel API or mock authentication flow.
+- Include name, email, and password for signup; email and password for sign-in; add clear validation, pending, success, and safe error states.
+- After successful authentication, navigate to `/dashboard` and refresh the router. Use the existing auth hook/client to reflect session state.
+- Keep changes in frontend-owned folders. Do not edit auth configuration, the auth API route, schema, env, or config files; ask the lead if integration changes are needed.
+- Do not add OAuth UI unless the lead confirms provider credentials are configured.
+
 ## Backend rules
 - One router per feature in `src/server/routers/`, registered by the lead in `src/server/index.ts`.
 - Use `protectedProcedure` for anything that needs a logged-in user or costs money (AI calls, uploads). Use `publicProcedure` only if the contract says so.
@@ -87,3 +95,21 @@ and success states for every screen. If a `FILL IN` value you need is empty, sto
 - Do not add dependencies without asking.
 - Never push to `main`, merge a PR, force push, or resolve a conflict in someone else's code without asking.
 - After the lead announces the feature freeze, fix bugs only.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
