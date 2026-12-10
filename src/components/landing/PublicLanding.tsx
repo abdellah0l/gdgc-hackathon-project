@@ -241,7 +241,7 @@ export function PublicLanding({ slug }: { slug: string }) {
   if (isLoading) {
     return (
       <Shell>
-        <div className="flex min-h-[50vh] items-center justify-center">
+        <div className="flex min-h-96 items-center justify-center">
           <Loader2
             aria-label="Loading"
             className="size-8 animate-spin motion-reduce:animate-none"

@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { authClient } from "@/lib/auth-client";
-import { useRouter } from "next/navigation";
 
 export function Navigation() {
   const { user, isLoading } = useAuth();
@@ -16,37 +18,45 @@ export function Navigation() {
   };
 
   return (
-    <nav className="border-b border-zinc-800 bg-zinc-900/50 backdrop-blur-sm sticky top-0 z-50">
-      <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-16">
-          <Link href="/" className="text-xl font-bold">
-            ProCom
-          </Link>
+    <nav className="dark sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-sm">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 md:px-6">
+        <Link
+          href="/"
+          className="rounded-md text-lg font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          ProCom
+        </Link>
 
-          <div className="flex items-center gap-4">
-            {isLoading ? (
-              <div className="w-8 h-8 rounded-full bg-zinc-700 animate-pulse" />
-            ) : user ? (
-              <>
-                <span className="text-sm text-zinc-400">
-                  {user.name || user.email}
-                </span>
-                <button
-                  onClick={handleSignOut}
-                  className="px-4 py-2 text-sm bg-zinc-800 hover:bg-zinc-700 rounded-lg transition-colors"
-                >
-                  Sign Out
-                </button>
-              </>
-            ) : (
-              <Link
-                href="/auth"
-                className="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
+        <div className="flex items-center gap-3">
+          {isLoading ? (
+            <div
+              aria-hidden
+              className="size-8 animate-pulse rounded-full bg-muted"
+            />
+          ) : user ? (
+            <>
+              <span className="hidden max-w-xs truncate text-sm text-muted-foreground sm:inline">
+                {user.name || user.email}
+              </span>
+              <Button
+                variant="outline"
+                size="lg"
+                className="min-h-11"
+                onClick={handleSignOut}
               >
-                Sign In
-              </Link>
-            )}
-          </div>
+                Sign out
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="secondary"
+              size="lg"
+              className="min-h-11"
+              asChild
+            >
+              <Link href="/auth">Sign in</Link>
+            </Button>
+          )}
         </div>
       </div>
     </nav>
