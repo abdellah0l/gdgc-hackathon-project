@@ -51,6 +51,14 @@ Read `DESIGN.md` before any UI work and follow it exactly: tokens only, the type
 spacing scales, shadcn components, mobile first (375 px), and loading, empty, error
 and success states for every screen. If a `FILL IN` value you need is empty, stop and ask the lead.
 
+### Auth UI follow-up (Sohaib)
+- Build the `/auth` signup and sign-in UI with email and password, using the existing `authClient` in `src/lib/auth-client.ts`; Better Auth server and API configuration are already in place.
+- Use the typed Better Auth email signup/sign-in methods. Do not create a parallel API or mock authentication flow.
+- Include name, email, and password for signup; email and password for sign-in; add clear validation, pending, success, and safe error states.
+- After successful authentication, navigate to `/dashboard` and refresh the router. Use the existing auth hook/client to reflect session state.
+- Keep changes in frontend-owned folders. Do not edit auth configuration, the auth API route, schema, env, or config files; ask the lead if integration changes are needed.
+- Do not add OAuth UI unless the lead confirms provider credentials are configured.
+
 ## Backend rules
 - One router per feature in `src/server/routers/`, registered by the lead in `src/server/index.ts`.
 - Use `protectedProcedure` for anything that needs a logged-in user or costs money (AI calls, uploads). Use `publicProcedure` only if the contract says so.
