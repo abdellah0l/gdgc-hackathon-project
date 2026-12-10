@@ -15,3 +15,7 @@
 ## Product image upload
 - Works now: The new-test form accepts a direct UploadThing image upload and saves its returned URL with the product.
 - Next: Verify a real upload and test creation with UploadThing credentials configured.
+
+## Live database mode
+- Works now: Mock mode is off, so tests, test details, and public pre-orders use the tRPC database paths.
+- Next: Verify the full flow with a signed-in seeded account; simulated ad metrics remain demo-generated and are persisted to the database.
