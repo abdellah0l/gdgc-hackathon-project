@@ -14,6 +14,9 @@ A modern full-stack application built with:
 - **Vercel AI SDK** - AI features (optional)
 - **UploadThing** - File uploads (optional)
 
+Email/password authentication is available with the Better Auth configuration. GitHub
+and Google sign-in are enabled only when both credentials for that provider are set.
+
 ## Getting Started
 
 1. Install dependencies:
