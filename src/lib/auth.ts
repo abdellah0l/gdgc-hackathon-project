@@ -3,10 +3,21 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "@/drizzle/db";
 import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
+import { env } from "@/data/env/server";
+
+if (Boolean(env.GITHUB_CLIENT_ID) !== Boolean(env.GITHUB_CLIENT_SECRET)) {
+    throw new Error("GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET must be set together.");
+}
+
+if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
+    throw new Error("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together.");
+}
 
 // authentication instance to be used in API routes and server-side functions
 export const auth = betterAuth({
     basePath: "/api/v1/auth",
+    baseURL: env.BETTER_AUTH_URL,
+    secret: env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, {
         provider: "pg",
     }),
@@ -14,14 +25,22 @@ export const auth = betterAuth({
         enabled: true,
     },
     socialProviders: {
-        github: {
-            clientId: process.env.GITHUB_CLIENT_ID as string || "",
-            clientSecret: process.env.GITHUB_CLIENT_SECRET as string || "",
-        },
-        google: {
-            clientId: process.env.GOOGLE_CLIENT_ID as string || "",
-            clientSecret: process.env.GOOGLE_CLIENT_SECRET as string || "",
-        },
+        ...(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET
+            ? {
+                  github: {
+                      clientId: env.GITHUB_CLIENT_ID,
+                      clientSecret: env.GITHUB_CLIENT_SECRET,
+                  },
+              }
+            : {}),
+        ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+            ? {
+                  google: {
+                      clientId: env.GOOGLE_CLIENT_ID,
+                      clientSecret: env.GOOGLE_CLIENT_SECRET,
+                  },
+              }
+            : {}),
     },
     session: {
         cookieCache: {
@@ -34,17 +53,7 @@ export const auth = betterAuth({
 
 // get full session data
 export async function getSession() {
-    try {
-        const headersList = await headers();
-        
-        // Try to get session using the built-in better-auth session handling
-        const session = await auth.api.getSession({
-            headers: headersList,
-        });
-        
-        return session;
-    } catch (error) {
-        console.error('Error getting session:', error);
-        return null;
-    }
+    return auth.api.getSession({
+        headers: await headers(),
+    });
 }
